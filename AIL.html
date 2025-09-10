@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Learning Companion - No Board Classroom</title>
+<style>
+:root {
+  --primary-color: #4285f4;
+  --secondary-color: #f0f7ff;
+  --ai-message-color: #f0f7ff;
+  --user-message-color: #e3f2fd;
+  --border-radius: 20px;
+}
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body { background-color:#f9f9f9; color:#333; line-height:1.6; }
+.container { max-width:100%; height:100vh; display:flex; flex-direction:column; }
+header { background-color:var(--primary-color); color:white; padding:15px 20px; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+.chat-container { flex:1; overflow-y:auto; padding:20px; background-color:white; }
+.message { margin-bottom:15px; display:flex; }
+.ai-message { justify-content:flex-start; }
+.user-message { justify-content:flex-end; }
+.message-content { max-width:70%; padding:12px 18px; border-radius:var(--border-radius); box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+.ai-message .message-content { background-color:var(--ai-message-color); border-bottom-left-radius:5px; }
+.user-message .message-content { background-color:var(--user-message-color); border-bottom-right-radius:5px; }
+.input-container { padding:15px 20px; background-color:white; border-top:1px solid #eee; display:flex; }
+input[type="text"] { flex:1; padding:12px 15px; border:1px solid #ddd; border-radius:30px; font-size:16px; outline:none; }
+button { background-color:var(--primary-color); color:white; border:none; border-radius:50%; width:50px; height:50px; margin-left:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+button:hover { background-color:#3367d6; }
+.quick-actions { display:flex; flex-wrap:wrap; padding:10px 20px; background-color:white; border-top:1px solid #eee; }
+.quick-action { background-color:var(--secondary-color); border:1px solid var(--primary-color); border-radius:20px; padding:8px 15px; margin:5px; cursor:pointer; font-size:14px; transition: all 0.2s; }
+.quick-action:hover { background-color:var(--primary-color); color:white; }
+.subject-selector { padding:10px 20px; background-color:white; border-bottom:1px solid #eee; text-align:center; }
+select { padding:8px 15px; border-radius:20px; border:1px solid #ddd; outline:none; }
+@media (max-width:768px) { .message-content { max-width:85%; } }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>AI Learning Companion</h1>
+  <p>No Board Classroom - Personalized Learning Assistant</p>
+</header>
+
+<div class="subject-selector">
+  <select id="subject-select">
+    <option value="thai">ภาษาไทย</option>
+    <option value="math">คณิตศาสตร์</option>
+    <option value="science">วิทยาศาสตร์</option>
+    <option value="english">ภาษาอังกฤษ</option>
+    <option value="social">สังคมศึกษา</option>
+  </select>
+</div>
+
+<div class="chat-container" id="chat-container">
+  <div class="message ai-message">
+    <div class="message-content">
+      <p>สวัสดีครับ/ค่ะ! ฉันคือ AI Learning Companion ที่จะช่วยคุณในการเรียนแทนกระดานแบบเดิมๆ</p>
+      <p>วันนี้ต้องการเรียนเรื่องอะไรหรือมีคำถามอะไรบ้างครับ/คะ?</p>
+    </div>
+  </div>
+</div>
+
+<div class="quick-actions">
+  <div class="quick-action" data-query="อธิบายหัวข้อใหม่">อธิบายหัวข้อใหม่</div>
+  <div class="quick-action" data-query="สรุปเนื้อหา">สรุปเนื้อหา</div>
+  <div class="quick-action" data-query="แบบฝึกหัด">แบบฝึกหัด</div>
+  <div class="quick-action" data-query="ตัวอย่าง">ตัวอย่าง</div>
+  <div class="quick-action" data-query="เฉลย">เฉลย</div>
+</div>
+
+<div class="input-container">
+  <input type="text" id="user-input" placeholder="พิมพ์คำถามหรือข้อสงสัยของคุณ...">
+  <button id="send-button">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13"></line>
+      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+    </svg>
+  </button>
+</div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+const chatContainer = document.getElementById('chat-container');
+const userInput = document.getElementById('user-input');
+const sendButton = document.getElementById('send-button');
+const quickActions = document.querySelectorAll('.quick-action');
+const subjectSelect = document.getElementById('subject-select');
+
+let currentSubject = subjectSelect.value;
+
+// ข้อสอบตัวอย่าง 6 ข้อต่อวิชา (รวม 30 ข้อ) พร้อมเฉลย
+const exercises = {
+  thai: [
+    "ข้อ 1: ข้อใดเป็นคำราชาศัพท์?",
+    "ข้อ 2: เติมคำในช่องว่าง: ฉัน ___ หนังสือ",
+    "ข้อ 3: แยกคำในประโยค 'เด็กนักเรียนอ่านหนังสือ'",
+    "ข้อ 4: เขียนประโยคบอกเล่าเกี่ยวกับฤดูร้อน",
+    "ข้อ 5: เลือกคำถูกต้อง: เขาไป(บ้าน/บ้านของเขา)วันนี้",
+    "ข้อ 6: สรุปใจความของเรื่องสั้น 'กระต่ายกับเต่า'"
+  ],
+  math: [
+    "ข้อ 1: 12 + 7 = ?",
+    "ข้อ 2: 15 × 3 = ?",
+    "ข้อ 3: 81 ÷ 9 = ?",
+    "ข้อ 4: คำนวณพื้นที่สี่เหลี่ยมผืนผ้า กว้าง5 ยาว10",
+    "ข้อ 5: หาค่า x: 2x + 5 = 15",
+    "ข้อ 6: หาค่า a² + b² เมื่อ a=3, b=4"
+  ],
+  science: [
+    "ข้อ 1: น้ำเดือดที่อุณหภูมิเท่าใด?",
+    "ข้อ 2: ดวงอาทิตย์เป็นดาวประเภทใด?",
+    "ข้อ 3: พืชใช้กระบวนการใดสร้างอาหาร?",
+    "ข้อ 4: สัตว์เลือดอุ่นคือสัตว์ชนิดใด?",
+    "ข้อ 5: อะตอมประกอบด้วยอะไรบ้าง?",
+    "ข้อ 6: ระบุวงจรน้ำในธรรมชาติ"
+  ],
+  english: [
+    "ข้อ 1: What is the plural of 'child'?",
+    "ข้อ 2: Complete the sentence: She ___ playing football",
+    "ข้อ 3: Translate 'ฉันชอบเรียนภาษาอังกฤษ' to English",
+    "ข้อ 4: Identify the verb in 'The cat sleeps on the mat'",
+    "ข้อ 5: Fill in: I ___ to school every day",
+    "ข้อ 6: Change to past tense: He goes to the park"
+  ],
+  social: [
+    "ข้อ 1: วันสำคัญทางประวัติศาสตร์ของไทย?",
+    "ข้อ 2: สิทธิและหน้าที่ของพลเมือง?",
+    "ข้อ 3: องค์กรสหประชาชาติ (UN) ก่อตั้งเมื่อใด?",
+    "ข้อ 4: กฎหมายที่สำคัญเกี่ยวกับการเลือกตั้ง?",
+    "ข้อ 5: ชนเผ่าหลักของประเทศไทย?",
+    "ข้อ 6: การอนุรักษ์สิ่งแวดล้อมในชุมชนทำอย่างไร?"
+  ]
+};
+
+const answers = {
+  thai: [
+    "คำราชาศัพท์: เสด็จ, พระองค์",
+    "เติมคำ: อ่าน",
+    "แยกคำ: เด็ก/นักเรียน/อ่าน/หนังสือ",
+    "ตัวอย่างประโยค: ฤดูร้อนอากาศร้อนมาก",
+    "เลือกคำ: บ้านของเขา",
+    "ใจความเรื่องสั้น: ความพยายามและความอดทนชนะความเร็ว"
+  ],
+  math: [
+    "19",
+    "45",
+    "9",
+    "50",
+    "x=5",
+    "a²+b² = 9+16=25"
+  ],
+  science: [
+    "100°C",
+    "ดาวฤกษ์ประเภทดาวแสงสีเหลือง",
+    "สังเคราะห์ด้วยแสง",
+    "นกและสัตว์เลี้ยงลูกด้วยนม",
+    "โปรตอน, นิวตรอน, อิเล็กตรอน",
+    "น้ำระเหย→กลั่นตัว→ฝน→แม่น้ำ→ทะเล"
+  ],
+  english: [
+    "children",
+    "is",
+    "I like studying English",
+    "sleeps",
+    "go",
+    "He went to the park"
+  ],
+  social: [
+    "วันชาติ 5 ธันวาคม",
+    "สิทธิ: เลือกตั้ง หน้าที่: ปฏิบัติตามกฎหมาย",
+    "1945",
+    "พระราชบัญญัติการเลือกตั้ง",
+    "ไทยใหญ่ ไทยลื้อ มอญ ฯลฯ",
+    "รณรงค์ลดขยะ ปลูกต้นไม้"
+  ]
+};
+
+const summaries = {
+  thai: "สรุปภาษาไทย: เรียนรู้คำราชาศัพท์ การเติมคำ แยกคำ การเขียนประโยคและสรุปใจความ",
+  math: "สรุปคณิตศาสตร์: การบวก ลบ คูณ หาร พื้นที่และสมการง่ายๆ",
+  science: "สรุปวิทยาศาสตร์: น้ำ ดวงอาทิตย์ พืช สัตว์และวงจรน้ำ",
+  english: "สรุปภาษาอังกฤษ: คำพ้อง หมวดคำ กริยา ปัจจุบันและอดีต",
+  social: "สรุปสังคมศึกษา: วันสำคัญ สิทธิหน้าที่ องค์กรสากล กฎหมาย ชนเผ่าและสิ่งแวดล้อม"
+};
+
+const examples = {
+  thai: ["ตัวอย่างการใช้คำราชาศัพท์: 'เสด็จพระราชดำเนิน'"],
+  math: ["ตัวอย่างการแก้สมการ: 2x + 3 = 7 → x = 2"],
+  science: ["ตัวอย่างวงจรน้ำ: ฝน→แม่น้ำ→ทะเล→ระเหย"],
+  english: ["ตัวอย่าง Present Continuous: She is reading a book"],
+  social: ["ตัวอย่างสิทธิหน้าที่: การไปใช้สิทธิเลือกตั้ง"]
+};
+
+function addMessage(message, isUser) {
+  const messageDiv = document.createElement('div');
+  messageDiv.className = isUser ? 'message user-message' : 'message ai-message';
+  const contentDiv = document.createElement('div');
+  contentDiv.className = 'message-content';
+  if(Array.isArray(message)) {
+    message.forEach(text => { const p = document.createElement('p'); p.textContent = text; contentDiv.appendChild(p); });
+  } else { const p = document.createElement('p'); p.textContent = message; contentDiv.appendChild(p); }
+  messageDiv.appendChild(contentDiv);
+  chatContainer.appendChild(messageDiv);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function generateAIResponse(userMessage) {
+  const subject = currentSubject;
+  const lower = userMessage.toLowerCase();
+  if(lower.includes('สวัสดี')) return "สวัสดีครับ/ค่ะ! มีอะไรให้ช่วยเกี่ยวกับการเรียนไหมครับ/ค่ะ?";
+  if(lower.includes('อธิบายหัวข้อใหม่')) return exercises[subject];
+  if(lower.includes('สรุป')) return summaries[subject];
+  if(lower.includes('แบบฝึกหัด')) return exercises[subject];
+  if(lower.includes('ตัวอย่าง')) return examples[subject];
+  if(lower.includes('เฉลย')) return answers[subject];
+  return "ขอโทษครับ/ค่ะ ฉันยังไม่เข้าใจคำถาม ลองถามใหม่หรือเลือกจากด้านบนดูครับ/ค่ะ";
+}
+
+function handleUserMessage() {
+  const message = userInput.value.trim();
+  if(message==='') return;
+  addMessage(message, true);
+  userInput.value='';
+  setTimeout(()=>{ const aiResponse = generateAIResponse(message); addMessage(aiResponse,false); }, 500);
+}
+
+sendButton.addEventListener('click', handleUserMessage);
+userInput.addEventListener('keypress', function(e){ if(e.key==='Enter') handleUserMessage(); });
+quickActions.forEach(action=>{ action.addEventListener('click', function(){ userInput.value = this.dataset.query; handleUserMessage(); }); });
+subjectSelect.addEventListener('change', function() {
+  currentSubject = this.value;
+  addMessage(`เปลี่ยนวิชาเป็น: ${this.options[this.selectedIndex].text} แล้วครับ/ค่ะ`, false);
+});
+});
+</script>
+</body>
+</html>
